@@ -1,0 +1,36 @@
+version: '3.9'
+
+# This file extends docker-compose.yml specifically for the Dev Container.
+# It adds the devcontainer service (the main coding environment) without
+# replacing the postgres and redis services from the base file.
+
+services:
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/java:1-21-bullseye
+    volumes:
+      - ../..:/workspace:cached
+      - ~/.gitconfig:/root/.gitconfig:ro    # share your git config
+      - ~/.ssh:/root/.ssh:ro                # share SSH keys for GitHub
+    command: sleep infinity                  # keep container alive
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/merhaba_dev
+      SPRING_DATASOURCE_USERNAME: merhaba
+      SPRING_DATASOURCE_PASSWORD: merhaba_local
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+    depends_on:
+      - postgres
+      - redis
+    network_mode: service:postgres          # share network with postgres service
+
+  # Override postgres and redis to not build from source (base images only)
+  postgres:
+    image: postgres:16-alpine
+  redis:
+    image: redis:7-alpine
+
+  # Disable the api and web services — we run those manually inside the devcontainer
+  api:
+    profiles: ["production"]
+  web:
+    profiles: ["production"]

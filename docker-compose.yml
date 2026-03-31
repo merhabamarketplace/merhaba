@@ -1,0 +1,83 @@
+version: '3.9'
+
+services:
+  # ─── PostgreSQL ───────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: merhaba-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: merhaba_dev
+      POSTGRES_USER: merhaba
+      POSTGRES_PASSWORD: merhaba_local
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U merhaba -d merhaba_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Redis (for sessions / caching) ──────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: merhaba-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Spring Boot API ──────────────────────────────────────────
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: merhaba-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/merhaba_dev
+      SPRING_DATASOURCE_USERNAME: merhaba
+      SPRING_DATASOURCE_PASSWORD: merhaba_local
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./api:/workspace/api
+
+  # ─── React Web App ─────────────────────────────────────────────
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: merhaba-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080
+      VITE_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./web:/workspace/web
+      - /workspace/web/node_modules
+
+volumes:
+  postgres_data:

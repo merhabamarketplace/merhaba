@@ -1,0 +1,67 @@
+{
+  "name": "Merhaba Dev",
+
+  // Use the project's docker-compose to spin up Postgres + Redis alongside the dev container
+  "dockerComposeFile": ["../docker-compose.yml", "docker-compose.devcontainer.yml"],
+  "service": "devcontainer",
+  "workspaceFolder": "/workspace",
+
+  // Forward ports so you can hit the apps from your host browser
+  "forwardPorts": [
+    8080,   // Spring Boot API
+    5173,   // Vite React dev server
+    5432,   // PostgreSQL (optional — for DB GUI tools like TablePlus)
+    6379    // Redis (optional)
+  ],
+
+  "portsAttributes": {
+    "8080": { "label": "API", "onAutoForward": "notify" },
+    "5173": { "label": "Web", "onAutoForward": "openBrowser" }
+  },
+
+  // Install all VS Code extensions automatically when the container starts
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "vscjava.vscode-java-pack",
+        "vmware.vscode-spring-boot",
+        "vscjava.vscode-spring-initializr",
+        "vscjava.vscode-spring-boot-dashboard",
+        "GabrielBB.vscode-lombok",
+        "esbenp.prettier-vscode",
+        "dbaeumer.vscode-eslint",
+        "ms-vscode.vscode-typescript-next",
+        "dsznajder.es7-react-js-snippets",
+        "formulahendry.auto-rename-tag",
+        "ms-azuretools.vscode-docker",
+        "ckolkman.vscode-postgres",
+        "eamodio.gitlens",
+        "GitHub.vscode-pull-request-github",
+        "redhat.vscode-yaml",
+        "rangav.vscode-thunder-client",
+        "amazonwebservices.aws-toolkit-vscode",
+        "EditorConfig.EditorConfig",
+        "christian-kohler.path-intellisense",
+        "usernamehw.errorlens"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.tabSize": 2,
+        "[java]": {
+          "editor.defaultFormatter": "redhat.java",
+          "editor.tabSize": 4
+        },
+        "java.jdt.ls.java.home": "/usr/local/sdkman/candidates/java/current",
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "git.autofetch": true
+      }
+    }
+  },
+
+  // Run after container is created
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  // Run every time the container starts
+  "postStartCommand": "echo 'Merhaba dev container ready - API: http://localhost:8080 | Web: http://localhost:5173'"
+}
